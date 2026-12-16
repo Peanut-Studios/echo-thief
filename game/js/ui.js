@@ -16,20 +16,29 @@ export function starsHtml(n, max = 3) {
 export function toast(text, kind = '') {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
-  el.innerHTML = text;
+  el.innerHTML = `<span class="toast-k">${kind === 'red' ? '!' : '§'}</span><span>${text}</span>`;
   $('toasts').appendChild(el);
+  while ($('toasts').children.length > 3) $('toasts').firstElementChild.remove();
   setTimeout(() => el.remove(), 2700);
 }
 
 export function banner(text, kind = '', sub = '') {
   const el = $('banner');
   el.className = `banner ${kind}`;
-  el.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`;
+  el.innerHTML = `<span class="b-strip"><span class="b-text">${text}</span>${sub ? `<small>${sub}</small>` : ''}</span>`;
   void el.offsetWidth;
   el.classList.add('show');
 }
 
-export function modal(html) { $('modalCard').innerHTML = html; $('modal').classList.add('on'); }
+// Each modal body names its kind (title, cases, cracked) so the page can dress the backdrop.
+export function modal(html) {
+  const kind = (html.match(/data-kind="([a-z]+)"/) || [])[1] || '';
+  $('modalCard').innerHTML = html;
+  $('modalCard').dataset.kind = kind;
+  $('modal').dataset.kind = kind;
+  $('modal').classList.add('on');
+  $('modalCard').scrollTop = 0;
+}
 export function closeModal() { $('modal').classList.remove('on'); }
 
 // ---------- top bar and case file ----------
@@ -40,35 +49,57 @@ export function renderTop(game, progress) {
   $('starTotal').nextElementSibling.textContent = `/ ${VAULTS.length * 3}`;
 }
 
+const digits = (n) => pad2(n).split('').map((d) => `<span class="dg">${d}</span>`).join('');
+
 export function renderFile(game, progress) {
   const v = game.vault;
   const best = progress.stars[game.index] || 0;
-  $('fileStars').innerHTML = best ? '★'.repeat(best) : '';
-  $('turnNow').textContent = pad2(game.turn);
+  $('fileNo').textContent = pad2(game.index + 1);
+  $('fileName').textContent = v.name;
+  $('fileStars').innerHTML = best
+    ? `<span class="rstamp"><span class="rs-stars">${'★'.repeat(best)}<span class="off">${'★'.repeat(3 - best)}</span></span><span class="rs-word">CRACKED</span></span>`
+    : '<span class="rstamp open"><span class="rs-word">OPEN</span><span class="rs-sub">unsolved</span></span>';
+  $('turnNow').innerHTML = digits(game.turn);
   $('turnMax').textContent = pad2(v.turns);
+  const leftTurns = Math.max(0, v.turns - game.turn);
+  $('turnsLeft').textContent = game.won ? 'cracked' : leftTurns ? `${leftTurns} left` : 'time up';
   const late = game.turn >= v.turns - 2 && !game.won;
-  $('turnNow').closest('.clock').classList.toggle('late', late);
+  const clock = $('turnNow').closest('.clock');
+  clock.classList.toggle('late', late);
+  clock.classList.toggle('up', !!game.timeUp && !game.won);
   let ticks = '';
   for (let t = 0; t < v.turns; t++) ticks += `<i class="${t < game.turn ? 'done' : ''} ${t >= v.turns - 2 ? 'late' : ''}"></i>`;
   $('ticks').innerHTML = ticks;
 
-  // the timeline: one row per body, one cell per turn
+  // the timeline: a film strip, one row per body, one frame per turn, a red playhead on the current turn
+  const live = !game.won && !game.timeUp;
   const row = (name, cls, moves) => {
     let cells = '';
     for (let t = 0; t < v.turns; t++) {
       const m = moves?.[t];
-      const now = t === game.turn && !game.won && !game.timeUp ? 'now' : '';
-      const past = cls !== 'live' && t < game.turn ? 'past' : '';
-      cells += `<i class="${m && m !== 'wait' ? 'm' : ''} ${now} ${past}">${m ? ARROW[m] : ''}</i>`;
+      const c = [];
+      if (m) c.push(m === 'wait' ? 'w' : `m d-${m}`);
+      else if (moves && cls === 'echo') c.push('end');
+      if (t === game.turn && live) c.push('now');
+      if (cls === 'echo' && t < game.turn) c.push('past');
+      cells += `<i class="${c.join(' ')}"></i>`;
     }
     return `<div class="tl-row ${cls}"><span class="tl-name">${name}</span><div class="tl-cells">${cells}</div></div>`;
   };
-  let h = '';
+  let ruler = '';
+  for (let t = 0; t < v.turns; t++) ruler += `<i class="${t === game.turn && live ? 'now' : ''}">${(t + 1) % 5 === 0 || t === 0 ? t + 1 : ''}</i>`;
+  let h = `<div class="tl-ruler"><span class="tl-name">TURN</span><div class="tl-cells">${ruler}</div></div>`;
   for (let e = 0; e < v.echoes; e++) {
     h += e < game.echoes.length ? row(`ECHO ${e + 1}`, 'echo', game.echoes[e]) : row(`ECHO ${e + 1}`, 'empty', null);
   }
   h += row('YOU', 'live', game.inputs);
-  $('timeline').innerHTML = h;
+  if (live) h += '<div class="playhead" aria-hidden="true"></div>';
+  const tl = $('timeline');
+  tl.className = `timeline rows-${v.echoes + 1}`;
+  tl.style.setProperty('--n', v.turns);
+  tl.style.setProperty('--t', game.turn);
+  tl.style.setProperty('--rows', v.echoes + 1);
+  tl.innerHTML = h;
 
   const left = v.echoes - game.echoes.length;
   const rb = $('rewindBtn');
@@ -79,17 +110,21 @@ export function renderFile(game, progress) {
   document.querySelector('[data-act="retry"]').disabled = game.won || (!game.inputs.length);
   document.querySelector('[data-act="reset"]').disabled = game.won || (!game.echoes.length && !game.inputs.length);
   document.querySelectorAll('[data-move]').forEach((b) => { b.disabled = game.won || game.timeUp; });
-  $('loopTag').textContent = `LOOP ${game.echoes.length + 1} · ${game.echoes.length}/${v.echoes} ECHOES`;
+  let pips = '';
+  for (let e = 0; e < v.echoes; e++) pips += `<i class="${e < game.echoes.length ? 'on' : ''}"></i>`;
+  $('loopTag').innerHTML = `<b>LOOP ${game.echoes.length + 1}</b><span class="pips">${pips}</span><span>${game.echoes.length}/${v.echoes} ECHOES</span>`;
 }
 
 export function renderTip(game) {
   $('tip').textContent = game.vault.tip;
   const keys = new Set();
   for (const g of game.vault.gates) keys.add(`${g.inverse ? 's' : 'd'}`);
-  let h = `<span>${svgPlate('a')} plate</span>`;
-  if (keys.has('d')) h += `<span>${svgDoor()} door: opens while held</span>`;
-  if (keys.has('s')) h += `<span>${svgShutter()} shutter: shuts while held</span>`;
-  h += `<span>${svgEcho()} echo</span><span>${svgGem()} the jewel</span>`;
+  const item = (svg, name, tip) => `<span data-tip="${tip}">${svg}<em>${name}</em></span>`;
+  let h = item(svgPlate('a'), 'plate', 'Plate: opens its matching door while anyone stands on it.');
+  if (keys.has('d')) h += item(svgDoor(), 'door', 'Door: open only while its plate is held. It never closes on someone in it.');
+  if (keys.has('s')) h += item(svgShutter(), 'shutter', 'Striped shutter: slams shut while its plate is held.');
+  h += item(svgEcho(), 'echo', 'Echo: a past run of yours, replaying every step.');
+  h += item(svgGem(), 'jewel', 'The jewel: reach it before the clock runs out.');
   $('legend').innerHTML = h;
 }
 
@@ -109,16 +144,25 @@ export const svgEcho = () => ICON('<circle cx="10" cy="5" r="2.6" fill="none" st
 
 // ---------- modals ----------
 export function titleHtml() {
-  return `<div class="kicker">A TIME-LOOP HEIST</div>
-    <canvas class="title-figs" id="titleFigs" width="720" height="300" style="width:360px;height:150px"></canvas>
-    <h1>ECHO<i>/</i>THIEF</h1>
-    <p>Every vault takes more than one pair of hands. Luckily, you have all the time in the world.</p>
-    <div class="how">
-      <div><b>1. CASE IT</b>Walk the vault. Plates open doors while someone stands on them, and slam striped shutters.</div>
-      <div><b>2. REWIND</b>Your run becomes an <em>echo</em>. Next loop it replays every step beside you.</div>
-      <div><b>3. CRACK IT</b>Work with your past selves to reach the jewel before the clock runs out.</div>
+  return `<div class="poster" data-kind="title">
+    <div class="slash" aria-hidden="true"></div>
+    <div class="poster-top"><span>A TIME-LOOP HEIST</span><span class="dot">●</span><span>FIFTEEN VAULTS</span><span class="dot">●</span><span>ONE THIEF, MANY TIMES</span></div>
+    <div class="poster-main">
+      <div class="poster-art">
+        <div class="spot" aria-hidden="true"></div>
+        <canvas class="title-figs" id="titleFigs" width="720" height="300"></canvas>
+        <div class="caption">fig. 1: the suspect. And the suspect. And the suspect.</div>
+      </div>
+      <h1 class="logo"><span class="l1">ECHO</span><span class="l2"><i>/</i>THIEF</span></h1>
     </div>
-    <div class="row"><button class="btn red big" data-act="play">OPEN THE CASE FILES</button></div>`;
+    <p class="tagline">Every vault takes more than one pair of hands. Luckily, you have all the time in the world.</p>
+    <div class="how">
+      <div><b><em>01</em>CASE IT</b>Walk the vault. Plates open doors while someone stands on them, and slam striped shutters.</div>
+      <div><b><em>02</em>REWIND</b>Your run becomes an <u>echo</u>. Next loop it replays every step beside you.</div>
+      <div><b><em>03</em>CRACK IT</b>Work with your past selves to reach the jewel before the clock runs out.</div>
+    </div>
+    <div class="row cta"><button class="btn red big" data-act="play">OPEN THE CASE FILES</button><span class="press">or press <kbd>Enter</kbd></span></div>
+  </div>`;
 }
 
 export function casesHtml(progress, unlockedAll) {
@@ -127,35 +171,57 @@ export function casesHtml(progress, unlockedAll) {
     const st = progress.stars[i] || 0;
     const open = unlockedAll || i === 0 || (progress.stars[i - 1] || 0) > 0 || st > 0;
     const next = open && !st && (i === 0 || (progress.stars[i - 1] || 0) > 0);
-    h += `<button class="case ${st ? 'done' : ''} ${next ? 'next' : ''}" data-vault="${i}" ${open ? '' : 'disabled'}>
-      <div class="n">${pad2(i + 1)}</div><div class="nm">${v.name}</div>
-      <div class="st">${starsHtml(st).replace(/ style="[^"]*"/g, '')}</div><div class="eco">${'◆'.repeat(v.echoes)}</div></button>`;
+    const cls = ['case', st ? 'done' : '', next ? 'next' : '', open ? '' : 'locked', st === 3 ? 'perfect' : ''].join(' ');
+    h += `<button class="${cls}" data-vault="${i}" ${open ? '' : 'disabled'} style="--r:${((i * 37) % 7) - 3}">
+      <span class="tab"><b class="n">${pad2(i + 1)}</b></span>
+      <span class="body">
+        <span class="nm">${v.name}</span>
+        <span class="st">${starsHtml(st).replace(/ style="[^"]*"/g, '')}</span>
+        <span class="eco">${'<i></i>'.repeat(v.echoes)}<em>${v.echoes} ECHO${v.echoes > 1 ? 'ES' : ''}</em></span>
+      </span>
+      ${st ? '<span class="closed">CLOSED</span>' : ''}
+      ${next ? '<span class="next-flag">NEXT</span>' : ''}
+      ${open ? '' : '<span class="seal" aria-hidden="true"><span>SEALED</span></span>'}
+    </button>`;
   });
   const total = progress.stars.reduce((a, b) => a + b, 0);
-  return `<div class="kicker">THE CASE FILES</div><h2>PICK A VAULT</h2>
-    <p>${total} of ${VAULTS.length * 3} stars. Red diamonds show how many echoes a vault needs.</p>
-    <div class="cases">${h}</div>`;
+  const max = VAULTS.length * 3;
+  const closed = progress.stars.filter((s) => s > 0).length;
+  return `<div class="desk" data-kind="cases">
+    <div class="desk-h">
+      <div><div class="kicker">THE CASE FILES</div><h2>PICK A VAULT</h2></div>
+      <div class="desk-stats">
+        <div><b>${closed}<span>/${VAULTS.length}</span></b>cases closed</div>
+        <div><b class="red">★ ${total}<span>/${max}</span></b>stars</div>
+      </div>
+    </div>
+    <div class="desk-bar"><i style="width:${(total / max) * 100}%"></i></div>
+    <div class="cases">${h}</div>
+    <div class="desk-foot"><span><i class="eco-i"></i> echoes the vault needs</span><span>★ crack it · ★ par echoes · ★ par turns</span><span>crack a case to unseal the next</span></div>
+  </div>`;
 }
 
 export function crackedHtml(game, stars, isNewBest, last) {
   const p = game.vault.par;
   const echoOk = game.echoes.length <= p.echoes;
   const turnOk = echoOk && game.turn <= p.turns;
-  return `<div class="stamp">CRACKED</div>
-    <div class="kicker">CASE ${pad2(game.index + 1)} CLOSED</div>
+  const line = (label, val, par, ok) => `<div class="ledger-row ${ok ? 'ok' : ''}"><span class="lbl">${label}</span><span class="dots"></span><b>${val}</b><span class="par">${par}</span></div>`;
+  return `<div class="report" data-kind="cracked">
+    <div class="stamp">CRACKED</div>
+    <div class="report-h"><span class="kicker">CASE ${pad2(game.index + 1)} / ${VAULTS.length} · CLOSED</span>${isNewBest ? '<span class="best">NEW BEST</span>' : ''}</div>
     <h2>${game.vault.name.toUpperCase()}</h2>
     <div class="stars-big">${starsHtml(stars)}</div>
-    ${isNewBest ? '<div class="par-note">New best for this case.</div>' : ''}
-    <div class="stats">
-      <div>ECHOES<b class="${echoOk ? 'good' : ''}">${game.echoes.length}</b>par ${p.echoes}</div>
-      <div>FINAL RUN<b class="${turnOk ? 'good' : ''}">${game.turn} turns</b>par ${p.turns}</div>
-      <div>LOOPS TRIED<b>${game.loops}</b>&nbsp;</div>
+    <div class="ledger">
+      ${line('Echoes used', game.echoes.length, `par ${p.echoes}`, echoOk)}
+      ${line('Final run', `${game.turn} turns`, `par ${p.turns}`, turnOk)}
+      ${line('Loops tried', game.loops, '', false)}
     </div>
-    ${stars < 3 ? `<div class="par-note">${!echoOk ? `Par is ${p.echoes} echo${p.echoes > 1 ? 'es' : ''}.` : `Par is ${p.turns} turns on the final run.`} Try again for 3 stars.</div>` : ''}
-    ${last ? '<p><b>Every case is closed.</b> The city sleeps a little less soundly.</p>' : ''}
+    ${stars < 3 ? `<div class="par-note">${!echoOk ? `Par is ${p.echoes} echo${p.echoes > 1 ? 'es' : ''}.` : `Par is ${p.turns} turns on the final run.`} Replay it for the third star.</div>` : '<div class="par-note good">A clean job. Par echoes, par turns.</div>'}
+    ${last ? '<p class="finale"><b>Every case is closed.</b> The city sleeps a little less soundly.</p>' : ''}
     <div class="row">
       <button class="btn" data-act="again">REPLAY</button>
       <button class="btn" data-act="cases">CASE FILES</button>
-      ${last ? '' : '<button class="btn red big" data-act="next">NEXT CASE</button>'}
-    </div>`;
+      ${last ? '' : '<button class="btn red big" data-act="next">NEXT CASE <kbd>Enter</kbd></button>'}
+    </div>
+  </div>`;
 }

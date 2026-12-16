@@ -226,9 +226,16 @@ export const VAULTS = [
 ];
 
 // The look of the play area: ink-noir paper cut. Black ink, cream paper, one red.
+// scene.js reads these; the backdrop and the paper layers stay inside this palette.
 export const THEME = {
-  paper: '#efe4cc', paper2: '#e2d4b4', paper3: '#cbb994',
-  ink: '#121014', ink2: '#24201f', ink3: '#3a3431',
-  red: '#d7263d', red2: '#8e1626',
+  paper: '#efe4cc', paper2: '#e2d4b4', paper3: '#cbb994', paperEdge: '#fbf7ec',
+  ink: '#121014', ink2: '#24201f', ink3: '#3a3431', inkSide: '#2f282a',
+  red: '#d7263d', red2: '#8e1626', red3: '#f0596b',
+  mat: '#3a1119', matEdge: '#7a2f3b', // the deep oxblood card under the vault
+  shade: '#3b2413', // warm ink of every cast shadow on paper
+  light: '#fff5df', // lamp light through the blinds
+  night: ['#08070b', '#100e14', '#1d1218'], // sky, top to horizon
+  city: ['#1a161c', '#110e13', '#070609'], // skyline layers, far to near
+  lit: '#e9cf98', // lit windows
   shadow: 'rgba(58, 36, 18, 0.22)',
 };

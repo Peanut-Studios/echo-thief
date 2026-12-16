@@ -8,17 +8,25 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div class="blinds" aria-hidden="true"></div>
 <div id="app">
   <header class="topbar">
-    <button class="brand" data-act="menu" data-tip="Back to the case files"><span class="brand-mark"></span><span class="brand-name">ECHO<i>/</i>THIEF</span></button>
+    <button class="brand" data-act="menu" data-tip="Back to the case files <kbd>Esc</kbd>"><span class="brand-mark"></span><span class="brand-name">ECHO<i>/</i>THIEF</span></button>
     <div class="casebox">
       <div class="case-no" id="caseNo">CASE 01</div>
       <div class="case-name" id="caseName">The Lobby</div>
     </div>
+    <div class="keymap" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move</span>
+      <span><kbd>Space</kbd> wait</span>
+      <span class="hot"><kbd>R</kbd> rewind</span>
+      <span><kbd>Z</kbd> undo</span>
+    </div>
     <div class="chips">
-      <div class="chip" data-tip="Stars across all vaults. 3 per vault: crack it, with par echoes, in par turns."><span class="star">★</span><b id="starTotal">0</b><span class="dim">/ 45</span></div>
-      <button class="chip icon" id="musicBtn" data-act="music" data-tip="Music on / off">♪</button>
-      <button class="chip icon" id="muteBtn" data-act="mute" data-tip="Sound on / off">◖</button>
+      <button class="chip files" data-act="cases" data-tip="All fifteen case files <kbd>Esc</kbd>"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h6l2 2h8v10H2z" fill="currentColor"/></svg><span>CASES</span></button>
+      <div class="chip stars" data-tip="Stars across all vaults. 3 per vault: crack it, with par echoes, in par turns."><span class="star">★</span><b id="starTotal">0</b><span class="dim">/ 45</span></div>
+      <button class="chip icon" id="musicBtn" data-act="music" data-tip="Music on / off" aria-label="Music"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3l10-2v12.5a2.5 2.5 0 1 1-2-2.45V5.2L9 6.4v9.1a2.5 2.5 0 1 1-2-2.45z" fill="currentColor"/></svg></button>
+      <button class="chip icon" id="muteBtn" data-act="mute" data-tip="Sound on / off" aria-label="Sound"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h4l5-4v14l-5-4H2z" fill="currentColor"/><path class="wave" d="M13.5 6.5a5 5 0 0 1 0 7M15.8 4.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </div>
   </header>
   <main class="layout">
@@ -28,34 +36,47 @@
       <div class="loop-tag" id="loopTag"></div>
     </section>
     <aside class="file" id="file">
-      <div class="clip"></div>
-      <div class="file-h"><span>CASE FILE</span><span class="stamp-mini" id="fileStars"></span></div>
-      <div class="clock">
-        <div class="clock-l">TURN</div>
-        <div class="clock-n"><b id="turnNow">0</b><span>/<i id="turnMax">12</i></span></div>
-        <div class="ticks" id="ticks"></div>
-      </div>
-      <div class="sect-h">THE LOOP <span class="hint">every echo replays its run</span></div>
-      <div class="timeline" id="timeline"></div>
-      <div class="controls">
-        <div class="pad">
-          <button class="key up" data-move="up" data-tip="Step up <kbd>↑</kbd> <kbd>W</kbd>">▲</button>
-          <button class="key left" data-move="left" data-tip="Step left <kbd>←</kbd> <kbd>A</kbd>">◀</button>
-          <button class="key wait" data-move="wait" data-tip="Wait one turn <kbd>Space</kbd>">WAIT</button>
-          <button class="key right" data-move="right" data-tip="Step right <kbd>→</kbd> <kbd>D</kbd>">▶</button>
-          <button class="key down" data-move="down" data-tip="Step down <kbd>↓</kbd> <kbd>S</kbd>">▼</button>
+      <div class="file-tab" aria-hidden="true"><small>CASE</small><b id="fileNo">01</b></div>
+      <div class="clip" aria-hidden="true"></div>
+      <div class="file-in">
+        <div class="file-h">
+          <div class="file-label"><small>CASE FILE · CONFIDENTIAL</small><span id="fileName">The Lobby</span></div>
+          <div class="stamp-area" id="fileStars"></div>
         </div>
-        <div class="acts">
-          <button class="btn red rewind" id="rewindBtn" data-act="rewind" data-tip="Save this run as an echo and start the next loop <kbd>R</kbd>">REWIND<small id="echoLeft">1 ECHO LEFT</small></button>
+
+        <div class="clock">
+          <div class="clock-l">TURN<small id="turnsLeft">10 left</small></div>
+          <div class="counter"><b id="turnNow">00</b><span class="sep">/</span><i id="turnMax">10</i></div>
+          <div class="ticks" id="ticks"></div>
+        </div>
+
+        <div class="sect-h"><span>THE LOOP</span><span class="hint">echoes replay their runs</span></div>
+        <div class="reel"><div class="timeline" id="timeline"></div></div>
+
+        <div class="controls">
+          <div class="pad">
+            <button class="key up" data-move="up" data-tip="Step up <kbd>↑</kbd> <kbd>W</kbd>"><i class="ar"></i><kbd>W</kbd></button>
+            <button class="key left" data-move="left" data-tip="Step left <kbd>←</kbd> <kbd>A</kbd>"><i class="ar"></i><kbd>A</kbd></button>
+            <button class="key wait" data-move="wait" data-tip="Wait one turn <kbd>Space</kbd>"><span>WAIT</span><kbd>SPC</kbd></button>
+            <button class="key right" data-move="right" data-tip="Step right <kbd>→</kbd> <kbd>D</kbd>"><i class="ar"></i><kbd>D</kbd></button>
+            <button class="key down" data-move="down" data-tip="Step down <kbd>↓</kbd> <kbd>S</kbd>"><i class="ar"></i><kbd>S</kbd></button>
+          </div>
+          <button class="btn rewind" id="rewindBtn" data-act="rewind" data-tip="Save this run as an echo and start the next loop <kbd>R</kbd>">
+            <span class="rk-ico" aria-hidden="true"><i></i><i></i></span>
+            <span class="rk-label">REWIND</span>
+            <small id="echoLeft">1 ECHO LEFT</small>
+            <kbd class="rk-key">R</kbd>
+          </button>
           <div class="row">
-            <button class="btn" data-act="undo" data-tip="Take back one step <kbd>Z</kbd>">UNDO</button>
-            <button class="btn" data-act="retry" data-tip="Run this loop again, keep your echoes <kbd>Backspace</kbd>">RETRY</button>
-            <button class="btn" data-act="reset" data-tip="Forget every echo and start the vault over">RESET</button>
+            <button class="btn small" data-act="undo" data-tip="Take back one step <kbd>Z</kbd>">UNDO<kbd>Z</kbd></button>
+            <button class="btn small" data-act="retry" data-tip="Run this loop again, keep your echoes <kbd>Backspace</kbd>">RETRY<kbd>⌫</kbd></button>
+            <button class="btn small" data-act="reset" data-tip="Forget every echo and start the vault over">RESET</button>
           </div>
         </div>
+
+        <div class="note"><span class="note-h">INFORMANT'S NOTE</span><span id="tip"></span></div>
+        <div class="legend" id="legend"></div>
       </div>
-      <div class="note" id="tip"></div>
-      <div class="legend" id="legend"></div>
     </aside>
   </main>
 </div>

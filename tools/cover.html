@@ -1,23 +1,92 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><link rel="stylesheet" href="../game/css/style.css">
-<!-- itch.io cover, 630x500. Rendered by tools/cover.mjs. SAMPLE: stage your own game's scene. -->
+<html><head><meta charset="utf-8">
+<!-- itch.io cover, 630x500. Rendered by tools/cover.mjs to itch/cover.png.
+     The board is the real game: a Game played with the solver's plan, drawn by the real Scene.
+     Options for trying other shots: ?v=<vault index>&t=<turn of the final run> -->
 <style>
-  html, body { margin: 0; width: 630px; height: 500px; overflow: hidden; background: #0b0910; }
-  #scene { position: absolute; left: -165px; top: -40px; width: 960px; height: 540px; image-rendering: pixelated; }
-  .shade { position: absolute; inset: 0; background: linear-gradient(rgba(11,9,16,.85) 0, rgba(11,9,16,0) 32%, rgba(11,9,16,0) 72%, rgba(11,9,16,.9) 100%); }
-  .title { position: absolute; top: 30px; left: 0; right: 0; text-align: center; font-family: 'Press Start 2P'; font-size: 44px; line-height: 1.25; color: #ffd23a; text-shadow: 5px 5px 0 #4a2f00; }
-  .tag { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-family: 'Press Start 2P'; font-size: 13px; color: #ece4f4; text-shadow: 2px 2px 0 #000; }
-  .floaters { display: none; }
+  @font-face { font-family: 'Bebas Neue'; src: url('../game/assets/fonts/BebasNeue-Regular.ttf') format('truetype'); font-display: block; }
+  @font-face { font-family: 'Special Elite'; src: url('../game/assets/fonts/SpecialElite-Regular.ttf') format('truetype'); font-display: block; }
+  :root { --ink: #121014; --paper: #efe4cc; --paper3: #cbb994; --red: #d7263d; --red2: #8e1626; --red3: #5a0e18;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  html, body { margin: 0; width: 630px; height: 500px; overflow: hidden; }
+  body { position: relative; background: radial-gradient(520px 300px at 50% 72%, #3a141b 0%, transparent 70%), var(--ink); color: var(--paper); }
+  body::after { content: ''; position: absolute; inset: 0; background: var(--grain); opacity: .3; mix-blend-mode: multiply; pointer-events: none; z-index: 9; }
+  #scene { position: absolute; left: 0; top: 128px; }
+  #figs { position: absolute; right: 0; bottom: 0; width: 300px; height: 230px; }
+  .fade { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(var(--ink) 0, rgba(18,16,20,.92) 24%, rgba(18,16,20,0) 46%, rgba(18,16,20,0) 80%, rgba(18,16,20,.85) 100%); }
+  .head { position: absolute; left: 0; right: 0; top: 18px; text-align: center; }
+  .kicker { font-family: 'Bebas Neue'; font-size: 19px; letter-spacing: 9px; color: var(--red); padding-left: 9px; }
+  .kicker::before, .kicker::after { content: ''; display: inline-block; width: 46px; height: 2px; background: var(--red); vertical-align: middle; margin: 0 14px 4px; }
+  .title { position: relative; height: 112px; margin-top: 0; }
+  .title div { position: absolute; left: 0; right: 0; font-family: 'Bebas Neue'; font-size: 124px; line-height: 112px; letter-spacing: 5px; white-space: nowrap; }
+  .title i { font-style: normal; }
+  .title .e2 { transform: translateX(-26px); color: transparent; -webkit-text-stroke: 1.5px rgba(215,38,61,.35); }
+  .title .e1 { transform: translateX(-13px); color: transparent; -webkit-text-stroke: 2px rgba(215,38,61,.7); }
+  .title .main { color: var(--paper); text-shadow: 6px 6px 0 #000; }
+  .title .main i { color: var(--red); }
+  .strip { position: absolute; left: 22px; bottom: 22px; padding: 9px 18px 7px 16px; background: var(--paper); color: var(--ink);
+    font-family: 'Special Elite'; font-size: 21px; transform: rotate(-2.2deg); box-shadow: 6px 6px 0 rgba(0,0,0,.6); border-left: 6px solid var(--red);
+    clip-path: polygon(0 0, 100% 3px, 99% 100%, 1% calc(100% - 2px)); }
+  .strip::before { content: ''; position: absolute; inset: 0; background: var(--grain); opacity: .35; mix-blend-mode: multiply; }
+  .stamp { position: absolute; left: 30px; bottom: 74px; font-family: 'Bebas Neue'; font-size: 22px; letter-spacing: 3px; color: var(--red);
+    border: 3px double var(--red); padding: 3px 10px 0; transform: rotate(-8deg); opacity: .85; }
 </style></head>
-<body><canvas id="scene" width="320" height="180"></canvas><div class="shade"></div>
-<div class="title">SLIME<br>SMACK</div><div class="tag">SMACK IT BEFORE IT ESCAPES</div><div id="fl" class="floaters"></div>
+<body>
+<canvas id="scene"></canvas>
+<div class="fade"></div>
+<div class="head">
+  <div class="kicker">A TIME-LOOP HEIST</div>
+  <div class="title">
+    <div class="e2">ECHO<i>/</i>THIEF</div>
+    <div class="e1">ECHO<i>/</i>THIEF</div>
+    <div class="main">ECHO<i>/</i>THIEF</div>
+  </div>
+</div>
+<canvas id="figs" width="600" height="460"></canvas>
+<div class="stamp">CASE 09 · OPEN</div>
+<div class="strip">Rob the vault with your past selves.</div>
 <script type="module">
-import { Scene, loadSprites } from '../game/js/scene.js';
-const sp = await loadSprites(['slime', 'grass', 'tree'], '../game/assets/sprites/');
+import { Scene, drawFigure } from '../game/js/scene.js';
+import { Game } from '../game/js/logic.js';
+import { solve } from '../game/js/solver.js';
+
+const q = new URLSearchParams(location.search);
+const index = Number(q.get('v') ?? 8);
+const midTurn = Number(q.get('t') ?? 6);
+
+// Play the vault the way the bot does: record each echo, rewind, then the final run up to midTurn.
+const game = new Game(index);
+const plans = solve(game.vault).plans;
+for (let e = 1; e < plans.length; e++) {
+  for (const m of plans[e].length ? plans[e] : ['wait']) game.act(m);
+  game.rewind();
+}
+for (const m of plans[0].slice(0, midTurn)) game.act(m);
+
 await document.fonts.ready;
-const scene = new Scene(document.getElementById('scene'), sp, document.getElementById('fl'));
-scene.handle([{ type: 'spawn', lane: 2 }]);
-scene.update(0.5);
+const cv = document.getElementById('scene');
+const scene = new Scene(cv);
+scene.resize(630, 372, 2);
+scene.setGame(game);
+// Settle the board: bodies in place, gates slid, no wipe or particles.
+for (let i = 0; i < 30; i++) scene.update(0.05);
+scene.particles = [];
+scene.wipe = 0; scene.flash = 0; scene.shake = 0;
 scene.draw();
+// Big foreground figures, drawn by the game's own drawFigure: the thief and two echoes.
+const fc = document.getElementById('figs').getContext('2d');
+fc.setTransform(2, 0, 0, 2, 0, 0);
+// a cream paper spotlight to cut the ink thief out against
+fc.fillStyle = '#efe4cc';
+fc.beginPath(); fc.arc(205, 128, 92, 0, Math.PI * 2); fc.fill();
+fc.fillStyle = 'rgba(58,36,18,.16)';
+fc.beginPath(); fc.arc(205, 128, 92, 0.2, Math.PI * 0.9); fc.arc(205, 128, 80, Math.PI * 0.9, 0.2, true); fc.fill();
+fc.fillStyle = 'rgba(0,0,0,.5)';
+fc.beginPath(); fc.ellipse(170, 216, 130, 8, 0, 0, Math.PI * 2); fc.fill();
+drawFigure(fc, 82, 216, 150, { echo: true, facing: 1, t: 0.9, alpha: 0.45 });
+drawFigure(fc, 138, 216, 155, { echo: true, facing: 1, t: 0.5, alpha: 0.8 });
+drawFigure(fc, 205, 216, 165, { facing: 1, t: 0.2 });
+document.querySelector('.stamp').textContent = `CASE ${String(index + 1).padStart(2, '0')} · OPEN`;
 document.body.dataset.ready = '1';
 </script></body></html>

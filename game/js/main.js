@@ -41,7 +41,13 @@ function showCases() {
   ui.modal(ui.casesHtml(state.progress, unlockedAll));
 }
 
-function openVault(i) {
+function openVault(i, fresh = true) {
+  if (!fresh && state.game.index === i && !state.game.won && state.phase === 'cases') {
+    state.phase = 'play'; // resume the vault in progress, echoes and all
+    ui.closeModal();
+    render();
+    return;
+  }
   state.game = new Game(i);
   state.phase = 'play';
   ui.closeModal();
@@ -86,12 +92,13 @@ function feed(events, gatesBefore) {
   }
 }
 
+let lastTimeToast = 0;
 function act(move) {
   const g = state.game;
   if (state.phase !== 'play') return false;
   const before = g.gateStates();
   if (!g.act(move)) {
-    if (g.timeUp) ui.toast('Out of time. <b>REWIND</b> to keep this run as an echo, or <b>RETRY</b>.', 'red');
+    if (g.timeUp && performance.now() - lastTimeToast > 1500) lastTimeToast = performance.now(), ui.toast('Out of time. <b>REWIND</b> to keep this run as an echo, or <b>RETRY</b>.', 'red');
     return false;
   }
   audio.tick();
@@ -153,7 +160,7 @@ document.addEventListener('click', (ev) => {
   if (!t || t.disabled) return;
   if (t.dataset.move) { act(t.dataset.move); return; }
   audio.click();
-  if (t.dataset.vault !== undefined) { openVault(Number(t.dataset.vault)); return; }
+  if (t.dataset.vault !== undefined) { openVault(Number(t.dataset.vault), false); return; }
   const a = t.dataset.act;
   if (a === 'play' || a === 'cases' || a === 'menu') showCases();
   else if (a === 'rewind') rewind();
@@ -174,7 +181,7 @@ document.addEventListener('keydown', (ev) => {
     else if (ev.code === 'KeyZ') simple('undo');
     else if (ev.code === 'Backspace') { ev.preventDefault(); simple('retry'); }
     else if (ev.code === 'Escape') showCases();
-  } else if (state.phase === 'won' && (ev.code === 'Enter' || ev.code === 'Space')) {
+  } else if (state.phase === 'won' && $('modal').classList.contains('on') && (ev.code === 'Enter' || ev.code === 'Space')) {
     ev.preventDefault();
     if (state.game.index < VAULTS.length - 1) openVault(state.game.index + 1); else showCases();
   } else if (state.phase === 'title' && (ev.code === 'Enter' || ev.code === 'Space')) { ev.preventDefault(); showCases(); }
