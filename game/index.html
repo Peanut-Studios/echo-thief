@@ -3,43 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Slime Smack</title>
-<link rel="icon" href="assets/sprites/slime.png">
+<title>Echo Thief</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6h10l-2-3H5z' fill='%23d7263d'/%3E%3Cpath d='M3 6h10L8 14z' fill='%238e1626'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<!-- SAMPLE GAME "Slime Smack". Keep the frame (top bar, stage, side panel, modal, tip, toasts); replace the rest. -->
 <div id="app">
   <header class="topbar">
-    <div class="brand"><img src="assets/sprites/slime.png" alt="" class="px brand-ico"><span>SLIME<br>SMACK</span></div>
+    <button class="brand" data-act="menu" data-tip="Back to the case files"><span class="brand-mark"></span><span class="brand-name">ECHO<i>/</i>THIEF</span></button>
+    <div class="casebox">
+      <div class="case-no" id="caseNo">CASE 01</div>
+      <div class="case-name" id="caseName">The Lobby</div>
+    </div>
     <div class="chips">
-      <div class="chip gold" data-tip="Slimes smacked."><img src="assets/sprites/coin.png" class="px" alt=""><b id="score">0</b></div>
-      <div class="chip hearts" data-tip="A wrong lane or an escape costs a heart."><span id="hearts"></span></div>
-      <div class="chip"><span class="lbl">BEST</span><b id="best">0</b></div>
+      <div class="chip" data-tip="Stars across all vaults. 3 per vault: crack it, with par echoes, in par turns."><span class="star">★</span><b id="starTotal">0</b><span class="dim">/ 45</span></div>
+      <button class="chip icon" id="musicBtn" data-act="music" data-tip="Music on / off">♪</button>
+      <button class="chip icon" id="muteBtn" data-act="mute" data-tip="Sound on / off">◖</button>
     </div>
   </header>
   <main class="layout">
-    <section class="col-left">
-      <div class="panel stage-panel">
-        <div class="stage-wrap" id="stageWrap">
-          <canvas id="scene" width="320" height="180"></canvas>
-          <div class="banner" id="banner"></div>
-          <div class="floaters" id="floaters"></div>
+    <section class="stage" id="stage">
+      <canvas id="scene"></canvas>
+      <div class="banner" id="banner"></div>
+      <div class="loop-tag" id="loopTag"></div>
+    </section>
+    <aside class="file" id="file">
+      <div class="clip"></div>
+      <div class="file-h"><span>CASE FILE</span><span class="stamp-mini" id="fileStars"></span></div>
+      <div class="clock">
+        <div class="clock-l">TURN</div>
+        <div class="clock-n"><b id="turnNow">0</b><span>/<i id="turnMax">12</i></span></div>
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <div class="sect-h">THE LOOP <span class="hint">every echo replays its run</span></div>
+      <div class="timeline" id="timeline"></div>
+      <div class="controls">
+        <div class="pad">
+          <button class="key up" data-move="up" data-tip="Step up <kbd>↑</kbd> <kbd>W</kbd>">▲</button>
+          <button class="key left" data-move="left" data-tip="Step left <kbd>←</kbd> <kbd>A</kbd>">◀</button>
+          <button class="key wait" data-move="wait" data-tip="Wait one turn <kbd>Space</kbd>">WAIT</button>
+          <button class="key right" data-move="right" data-tip="Step right <kbd>→</kbd> <kbd>D</kbd>">▶</button>
+          <button class="key down" data-move="down" data-tip="Step down <kbd>↓</kbd> <kbd>S</kbd>">▼</button>
+        </div>
+        <div class="acts">
+          <button class="btn red rewind" id="rewindBtn" data-act="rewind" data-tip="Save this run as an echo and start the next loop <kbd>R</kbd>">REWIND<small id="echoLeft">1 ECHO LEFT</small></button>
+          <div class="row">
+            <button class="btn" data-act="undo" data-tip="Take back one step <kbd>Z</kbd>">UNDO</button>
+            <button class="btn" data-act="retry" data-tip="Run this loop again, keep your echoes <kbd>Backspace</kbd>">RETRY</button>
+            <button class="btn" data-act="reset" data-tip="Forget every echo and start the vault over">RESET</button>
+          </div>
         </div>
       </div>
-      <div class="panel"><div class="lanes" id="lanes"></div></div>
-    </section>
-    <section class="col-right">
-      <div class="panel side">
-        <div class="panel-h"><span>HOW TO PLAY</span></div>
-        <p>A slime pops out of a hole. <em>Smack its lane</em> before it escapes.</p>
-        <p>Keys <em>1-5</em> or click. Wrong lane or an escape costs a heart. It gets faster.</p>
-      </div>
-    </section>
+      <div class="note" id="tip"></div>
+      <div class="legend" id="legend"></div>
+    </aside>
   </main>
 </div>
 <div class="modal" id="modal"><div class="modal-card" id="modalCard"></div></div>
-<div class="tip" id="tip"></div>
+<div class="tip" id="tipBox"></div>
 <div class="toasts" id="toasts"></div>
 <script type="module" src="js/main.js"></script>
 </body>

@@ -611,3 +611,16 @@ export class Scene {
 }
 
 function len(s, shut) { return s * shut; }
+
+// A standing figure for the title card: the thief, or a red echo.
+export function drawFigure(c, x, y, s, { echo = false, facing = 1, t = 0, alpha = 1 } = {}) {
+  c.save();
+  c.translate(x, y);
+  c.globalAlpha = alpha * (echo ? 0.55 : 1);
+  c.fillStyle = echo ? T.red : T.ink;
+  thiefPath(c, s, facing, 0, Math.sin(t * 6));
+  c.fill();
+  if (echo) { c.globalAlpha = alpha; c.strokeStyle = T.red2; c.lineWidth = Math.max(1, s * 0.03); c.stroke(); }
+  else { c.fillStyle = T.red; scarfPath(c, s, facing, t); c.fill(); }
+  c.restore();
+}
