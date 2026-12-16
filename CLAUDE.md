@@ -9,13 +9,13 @@ This repo is one small game made from the studio web template (`MiBingy/web-game
 ## Stack and layout
 - Plain JavaScript ES modules, HTML and CSS. No bundler, no framework, no build step: `game/` is the web build.
 - `game/index.html` the page, `game/css/style.css` the interface, `game/js/` code, `game/assets/` sprites and fonts, `tests/` the playtest, `tools/` scripts.
-- Keep the rules pure and runnable in Node (`data.js`, `logic.js`: no DOM). Drawing lives in `scene.js`, the page in `index.html` and `main.js`. Split `main.js` (for example a `ui.js`) once it grows past ~300 lines.
+- Keep the rules pure and runnable in Node (`data.js`, `logic.js`, `solver.js`, `bot.js`: no DOM). Drawing lives in `scene.js`, the page in `index.html` and `main.js`. Split `main.js` (for example a `ui.js`) once it grows past ~300 lines.
 - `window.__pw` exposes the game for the browser smoke test. Keep it working.
 
-## Look (the bar is the Relic Road artifact)
-- The interface is crisp HTML and CSS at full resolution: Press Start 2P for headings and buttons, VT323 for body text, dark panels with 2px borders, inset-shadow buttons, toasts, tooltips, modals, small animations.
-- Only the play area is pixel art: a 320x180 canvas scaled by whole numbers with `image-rendering: pixelated`. Sprites are 16x16 drawn at 2x (big things 3x or 4x).
-- Colors: the `:root` variables in `style.css`, plus the canvas theme in `data.js`. Imported art packs keep their own colors.
+## Look (overrides the template: z asked for a distinct, non-pixel style per game)
+- Ink-noir paper cut: black ink, cream paper, one accent red, long hard shadows. Fonts: Bebas Neue (headings), Special Elite (text).
+- The board is a full-resolution canvas drawn in code (`scene.js`), not pixel art. The interface is crisp HTML and CSS around it (`style.css`, `ui.js`).
+- Colors: the `:root` variables in `style.css`, plus `THEME` in `data.js`.
 - Every asset not made in this repo gets a line in `CREDITS.md` with its source and license. No asset without a known license.
 
 ## Done means
@@ -28,8 +28,3 @@ This repo is one small game made from the studio web template (`MiBingy/web-game
 ## Git
 - Small commits with plain messages. PR description: what changed, how it was verified (paste the playtest output).
 
-## Starting a new game from this template
-- The template ships a tiny sample game, "Slime Smack". Everything marked `SAMPLE` is meant to be replaced: `data.js`, `logic.js`, `bot.js`, the play parts of `scene.js`, `index.html` and `main.js`, the checks in `tests/`, and `tools/cover.html`.
-- Keep the frame: top bar, stage panel, modal, tooltip, toasts, `style.css` base styles, `window.__pw`, `serve.mjs`, `verify.sh`, `ship.sh`, the workflows.
-- Pick sprites from `art_sources/atlas` (`tools/atlas_sheet.py` makes a contact sheet), list them in `tools/import_art.py`, and credit them.
-- Pocket Warband (`MiBingy/pocket-warband`) is the full reference game: shop, synergies, battle scene with projectiles and bosses, modals.
