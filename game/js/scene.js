@@ -696,7 +696,7 @@ export class Scene {
     return cv;
   }
 
-  // The night outside the vault: sky, moon, light shafts, a three-layer cut-paper skyline.
+  // The night outside the vault: sky, light shafts, a three-layer cut-paper skyline.
   buildBackdrop() {
     const W = this.cssW; const H = this.cssH;
     const rng = makeRng(4242);
@@ -705,17 +705,12 @@ export class Scene {
     const gr = c.createLinearGradient(0, 0, 0, H);
     gr.addColorStop(0, T.night[0]); gr.addColorStop(0.6, T.night[1]); gr.addColorStop(1, T.night[2]);
     c.fillStyle = gr; c.fillRect(0, 0, W, H);
-    // moon, upper left, where the key light comes from
-    const mx = W * 0.075; const my = H * 0.2; const mr = H * 0.085;
-    const halo = c.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 4);
-    halo.addColorStop(0, 'rgba(239,228,204,0.07)'); halo.addColorStop(1, 'rgba(239,228,204,0)');
+    // key light from off-screen upper left: a soft glow, no visible source
+    const mx = -W * 0.06; const my = -H * 0.08;
+    const halo = c.createRadialGradient(mx, my, 0, mx, my, H * 0.7);
+    halo.addColorStop(0, 'rgba(239,228,204,0.08)'); halo.addColorStop(1, 'rgba(239,228,204,0)');
     c.fillStyle = halo; c.fillRect(0, 0, W, H);
-    c.fillStyle = 'rgba(0,0,0,0.5)';
-    c.beginPath(); c.arc(mx + 4, my + 5, mr, 0, TAU); c.fill();
-    c.fillStyle = '#4a4239';
-    c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.fill();
-    c.fillStyle = '#3c352f';
-    for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(mx + (rng.next() - 0.5) * mr * 1.1, my + (rng.next() - 0.5) * mr * 1.1, mr * (0.08 + rng.next() * 0.15), 0, TAU); c.fill(); }
+    for (let i = 0; i < 15; i++) rng.next(); // keep the skyline the same as before
     // light shafts from the upper left, as if through blinds
     c.save();
     c.translate(mx, my);
