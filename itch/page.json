@@ -1,0 +1,17 @@
+{
+  "tagline": "A time-loop heist: every run you rewind helps the next one rob the vault",
+  "genre": "puzzle",
+  "tags": [
+    "time-loop",
+    "heist",
+    "noir",
+    "turn-based",
+    "logic",
+    "minimalist",
+    "short",
+    "singleplayer",
+    "top-down",
+    "2d"
+  ],
+  "description": "Rob the vault in time loops. Every run you rewind becomes an echo that replays your moves, standing on plates and holding doors open for the next you.\n\n15 handcrafted vaults in an ink-noir paper-cut style, each a 1 to 3 minute puzzle. Earn up to three stars per vault by using the fewest echoes and turns, to a generative noir jazz soundtrack.\n\n## How to play\n- Arrows or WASD move, Space waits a turn\n- R rewinds and turns your run into an echo\n- Z undoes a step, Backspace retries the loop\n- Reach the jewel before the turns run out"
+}
